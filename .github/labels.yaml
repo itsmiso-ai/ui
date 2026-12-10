@@ -49,17 +49,17 @@
   description: Audit, review, or investigation work.
 - name: pr-review-fix
   color: "c5def5"
-  description: Follow-up work for pull request review.
+  description: Follow-up work from pull request review.
 - name: ai-review
   color: "b4f8f8"
   description: Request an AI pull request review.
 - name: umbrella
   color: "5319e7"
-  description: Parent issue may need decomposition.
+  description: Parent issue that may need decomposition.
 # Workflow
 - name: needs-info
   color: "d4c5f9"
-  description: More information needed before work can continue.
+  description: More information is needed before work can continue.
 - name: needs-human
   color: "e99695"
   description: Human input or decision is required.
