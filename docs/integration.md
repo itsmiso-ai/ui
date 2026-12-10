@@ -46,9 +46,12 @@ Pin an exact version. Never track a floating tag like `main` or `latest`.
 
 1. Pick the release you want on the GitHub Releases page for this repository
    (tag `vX.Y.Z`).
-2. Record the pin in your repository, in a lock file, a variable, or a
-   comment. Use whatever fits your build.
-3. Bump the pin deliberately, through a normal PR.
+2. Record the version and its SHA-256 digest together in your repository, in
+   a lock file, a variable, or a comment. The digest comes from the release's
+   `.sha256` asset (see Verifying integrity below). Use whatever fits your
+   build.
+3. Bump the pin deliberately, through a normal PR. Version and digest move
+   together.
 
 If your repository uses Renovate, a custom manager can propose pin bumps:
 
@@ -67,6 +70,10 @@ If your repository uses Renovate, a custom manager can propose pin bumps:
 }
 ```
 
+Renovate can propose the version bump. The pinned digest update stays a
+deliberate step in the same PR: fetch the new release's `.sha256` asset and
+record it next to the new version.
+
 ## Verifying integrity
 
 Every release attaches two assets to its GitHub Release.
@@ -74,12 +81,39 @@ Every release attaches two assets to its GitHub Release.
 | Asset | Purpose |
 | --- | --- |
 | `misospace-ui-X.Y.Z.tar.gz` | The `design/` directory plus a generated `manifest.json`. |
-| `misospace-ui-X.Y.Z.tar.gz.sha256` | The SHA-256 digest of the tarball. Verify it before you extract. |
+| `misospace-ui-X.Y.Z.tar.gz.sha256` | The SHA-256 digest of the tarball, published with the release. |
+
+The digest file travels with the release, and that is exactly why it is not
+enough on its own. Checking your download against it proves the transfer
+completed intact, but an attacker who can replace a release asset can replace
+the digest file too. The contract therefore requires a consumer-pinned
+digest: you record the expected SHA-256 in your own repository at pin time,
+and your build checks every download against that value.
+
+Record the digest next to the version (see Pinning a version above). At pin
+time the digest comes from the release's `.sha256` asset:
+
+```sh
+curl -fsSLO "https://github.com/misospace/ui/releases/download/v0.1.0/misospace-ui-0.1.0.tar.gz.sha256"
+```
+
+Then verify the download against your pinned digest before you extract it.
+A mismatch must fail your build:
+
+```sh
+sha256sum --check <<< "${EXPECTED}  misospace-ui-0.1.0.tar.gz"      # Linux
+shasum -a 256 --check <<< "${EXPECTED}  misospace-ui-0.1.0.tar.gz"  # macOS
+```
+
+Never fall back to the downloaded `.sha256` file when the pinned digest does
+not match. That fallback would reintroduce the trust problem the pin exists
+to solve.
 
 Inside the tarball, `manifest.json` maps every shipped file to its SHA-256
 hex digest, an SRI integrity string (`sha256-...`), and its byte size. SRI is
 the Subresource Integrity string that browsers check on `<link>` and
-`<script>` tags.
+`<script>` tags. The manifest only travels inside the tarball, so verify the
+tarball against your pinned digest before you trust anything in it.
 
 ```json
 {
@@ -92,13 +126,6 @@ the Subresource Integrity string that browsers check on `<link>` and
 }
 ```
 
-Verify the download before you extract it:
-
-```sh
-sha256sum --check misospace-ui-0.1.0.tar.gz.sha256      # Linux
-shasum -a 256 --check misospace-ui-0.1.0.tar.gz.sha256  # macOS
-```
-
 If you reference files directly instead of bundling them, put the manifest's
 SRI strings in the `integrity` attribute of your `<link>` and `<script>`
 tags. Take the SRI value from the manifest of the exact version you pinned.
@@ -106,16 +133,19 @@ Do not compute it from a file you have not verified.
 
 ## Bundling at build time
 
-Fetch the pinned release in your build, verify it, and vendor the files:
+Fetch the pinned release in your build, verify it against your pinned digest,
+and vendor the files:
 
 ```sh
 VERSION=0.1.0
+EXPECTED="<digest pinned in your repository, never taken from the download>"
 BASE="https://github.com/misospace/ui/releases/download/v${VERSION}"
 curl -fsSLO "${BASE}/misospace-ui-${VERSION}.tar.gz"
-curl -fsSLO "${BASE}/misospace-ui-${VERSION}.tar.gz.sha256"
-sha256sum --check "misospace-ui-${VERSION}.tar.gz.sha256"
+sha256sum --check <<< "${EXPECTED}  misospace-ui-${VERSION}.tar.gz"
 tar -xzf "misospace-ui-${VERSION}.tar.gz"   # yields design/ + manifest.json
 ```
+
+On macOS use `shasum -a 256 --check` in place of `sha256sum --check`.
 
 Then embed the vendored files the idiomatic way for your stack.
 
@@ -152,20 +182,35 @@ your own build. Otherwise the stack falls back to the system UI font.
 - The dark palette applies through the `ms-dark` class. Add the class to
   `<html>` to theme a whole document, or to any wrapper element to theme a
   subtree. The reference page shows both.
-- `design/theme.js` implements the light/dark/system convention:
-  1. A stored preference under the `misospace-ui-theme` localStorage key
-     wins.
-  2. With no stored preference, the OS setting applies
-     (`prefers-color-scheme: dark`).
-  3. The OS setting is not re-evaluated after load.
+- `design/theme.js` implements the light/dark/system convention. The stored
+  preference under the `misospace-ui-theme` localStorage key is one of
+  `light`, `dark`, or `system`:
+  1. An explicit `light` or `dark` preference wins, and it ignores OS changes
+     made while the page is open.
+  2. `system` is the canonical "no override". It is what you get with no
+     stored preference, and selecting it clears any override: the OS setting
+     (`prefers-color-scheme: dark`) applies, and the page follows OS changes
+     while it is open.
+  3. A stored value outside those three is treated as absent, so corrupt
+     storage falls back to `system`. If localStorage is unavailable, the
+     preference applies for the page view only.
 - Load `theme.js` synchronously in `<head>`, before first paint. That way the
-  dark class lands before anything renders, and there is no flash of the wrong
-  theme. The script touches only `document.documentElement`. Keep it a
+  dark class lands before anything renders, and there is no flash of the
+  wrong theme. The script touches only `document.documentElement`. Keep it a
   same-origin script file, never an inline copy, if your CSP forbids inline
   scripts.
-- The API is `window.msTheme.init()`, `.resolve()`, `.set("light"|"dark")`,
-  and `.toggle()`. Wire your own toggle button to `toggle()`. The reference
-  page is a worked example.
+- The API on `window.msTheme` separates the selected preference from the
+  resolved theme:
+  - `init()` applies the resolved theme. It runs automatically when the
+    script loads.
+  - `getPreference()` returns the selected preference: `"light"`, `"dark"`,
+    or `"system"`.
+  - `resolve()` returns the effective theme, `"light"` or `"dark"`.
+  - `set(pref)` persists and applies a preference.
+  - `toggle()` flips the resolved theme and stores it as an explicit
+    preference.
+  Wire your own controls to `set()` and `getPreference()`. The reference page
+  is a worked example of a three-way switch.
 - Run one theme mechanism per app. If your app already has one (Dispatch
   today uses the `.dark` class and a `dispatch-theme` storage key), keep it
   and map it: add `ms-dark` alongside your class, or adopt the shared key in
@@ -193,9 +238,15 @@ The primitives ship with these behaviors. Consumers must not undo them.
   `aria-hidden="true"` and give the button an `aria-label`, as the reference
   page does.
 
-The palette is Dispatch's production palette, inherited as-is. This
-repository has not WCAG-audited it. Audit contrast for your own usage
-contexts, especially small text on tinted status badges. Report problems as
+The palette is Dispatch's production palette, inherited as-is, with one
+deliberate exception: the status and priority badge colors. Those are
+rendered as small text on a 12% tint of themselves, and the original values
+failed WCAG AA contrast in both themes. Each failing token keeps its exact
+hue and saturation and shifts only lightness until it reaches 4.5:1 against
+its tinted background in its theme. The audit, the derivation, and a
+regression test that recomputes every ratio from the shipped tokens live in
+`tests/contrast.test.js`. Audit contrast for your own usage contexts,
+especially any new small text on tinted backgrounds. Report problems as
 issues. Do not retune shared tokens silently.
 
 ## Responsive layout expectations
@@ -217,7 +268,8 @@ issues. Do not retune shared tokens silently.
 
 1. Open a PR against `main`. See `CONTRIBUTING.md`. CI must pass: workflow
    lint plus `scripts/validate.sh`, which checks file contracts, token and
-   class closure, self-containment, and version consistency.
+   class closure, self-containment, and version consistency, plus the
+   regression tests in `tests/` (`node --test tests/`).
 2. Changes to `design/` are contract changes. State in the PR description
    which tokens or classes change, and whether rendered output changes for
    consumers.
