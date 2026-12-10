@@ -21,6 +21,8 @@ for f in \
   design/primitives.css \
   design/theme.js \
   reference/index.html \
+  tests/theme.test.js \
+  tests/contrast.test.js \
   LICENSE \
   version.txt \
   release-please-config.json \
@@ -95,6 +97,15 @@ if command -v node > /dev/null 2>&1; then
   ok "theme.js syntax"
 else
   echo "warn: node not found; skipping theme.js syntax check"
+fi
+
+# 10. Regression tests (node:test, zero dependencies; same node availability
+#     rule as check 9. CI runs these as a hard gate either way.)
+if command -v node > /dev/null 2>&1; then
+  node --test tests/ || fail "regression tests failed"
+  ok "regression tests"
+else
+  echo "warn: node not found; skipping regression tests"
 fi
 
 echo "All checks passed."

@@ -85,6 +85,44 @@
         align-items: center;
         gap: var(--ms-space-2);
       }
+      /* Three-way theme switch: Light / Dark / System. Selected state is
+         conveyed by aria-pressed plus a filled style, so it is visible to
+         sighted users and announced by screen readers. */
+      .demo-theme-switch {
+        display: inline-flex;
+        border: 1px solid var(--ms-border);
+        border-radius: var(--ms-radius-md);
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .demo-theme-option {
+        appearance: none;
+        margin: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ms-muted-foreground);
+        font-family: inherit;
+        font-size: var(--ms-text-sm);
+        font-weight: var(--ms-font-medium);
+        line-height: 1;
+        padding: var(--ms-space-2) var(--ms-space-3);
+        cursor: pointer;
+      }
+      .demo-theme-option + .demo-theme-option {
+        border-left: 1px solid var(--ms-border);
+      }
+      .demo-theme-option:hover {
+        color: var(--ms-foreground);
+        background-color: var(--ms-muted);
+      }
+      .demo-theme-option[aria-pressed="true"] {
+        color: var(--ms-primary-foreground);
+        background-color: var(--ms-primary);
+      }
+      .demo-theme-option:focus-visible {
+        outline: 2px solid var(--ms-ring);
+        outline-offset: -2px;
+      }
       .demo-menu-button {
         display: inline-flex;
       }
@@ -107,6 +145,14 @@
       [hidden] {
         display: none !important;
       }
+      /* Below 520px the wordmark drops out and the header is mark-only, so
+         the theme switch and menu button never push the page sideways. */
+      @media (max-width: 520px) {
+        .demo-brand-name {
+          display: none;
+        }
+      }
+
       @media (min-width: 640px) {
         .demo-nav {
           display: flex;
@@ -232,7 +278,7 @@
       <div class="demo-header-inner">
         <span class="demo-brand">
           <span class="demo-brand-mark" aria-hidden="true">M</span>
-          Misospace UI
+          <span class="demo-brand-name">Misospace UI</span>
         </span>
         <nav class="demo-nav" aria-label="Reference sections">
           <a href="#buttons">Buttons</a>
@@ -244,41 +290,32 @@
           <a href="#typography">Typography</a>
         </nav>
         <span class="demo-header-spacer">
-          <button
-            type="button"
-            id="theme-toggle"
-            class="ms-btn ms-btn-ghost ms-btn-icon"
-            aria-label="Switch to dark mode"
-          >
-            <svg
-              class="demo-icon demo-icon-moon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          <span class="demo-theme-switch" role="group" aria-label="Theme preference">
+            <button
+              type="button"
+              class="demo-theme-option"
+              data-theme-pref="light"
+              aria-pressed="false"
             >
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-            <svg
-              class="demo-icon demo-icon-sun"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-              hidden
+              Light
+            </button>
+            <button
+              type="button"
+              class="demo-theme-option"
+              data-theme-pref="dark"
+              aria-pressed="false"
             >
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
-              />
-            </svg>
-          </button>
+              Dark
+            </button>
+            <button
+              type="button"
+              class="demo-theme-option"
+              data-theme-pref="system"
+              aria-pressed="false"
+            >
+              System
+            </button>
+          </span>
           <button
             type="button"
             id="menu-toggle"
@@ -372,8 +409,9 @@
         <h2>Badges</h2>
         <p>
           <code>ms-badge</code> plus a variant. Status and priority colors are
-          theme-invariant tokens, rendered as saturated text on a low-alpha tint
-          of the same color — always with a text label, never color alone.
+          rendered as saturated text on a low-alpha tint of the same color,
+          with per-theme values tuned to WCAG AA contrast — always with a text
+          label, never color alone.
         </p>
         <div class="demo-row">
           <span class="ms-badge">Default</span>
@@ -634,25 +672,27 @@
       (function () {
         "use strict";
 
-        var toggle = document.getElementById("theme-toggle");
-        var sun = toggle.querySelector(".demo-icon-sun");
-        var moon = toggle.querySelector(".demo-icon-moon");
+        var themeOptions = Array.prototype.slice.call(
+          document.querySelectorAll(".demo-theme-option")
+        );
 
-        function renderThemeButton() {
-          var dark = window.msTheme.resolve() === "dark";
-          toggle.setAttribute(
-            "aria-label",
-            dark ? "Switch to light mode" : "Switch to dark mode"
-          );
-          sun.hidden = !dark;
-          moon.hidden = dark;
+        function renderThemeOptions() {
+          var preference = window.msTheme.getPreference();
+          themeOptions.forEach(function (button) {
+            button.setAttribute(
+              "aria-pressed",
+              String(button.getAttribute("data-theme-pref") === preference)
+            );
+          });
         }
 
-        toggle.addEventListener("click", function () {
-          window.msTheme.toggle();
-          renderThemeButton();
+        themeOptions.forEach(function (button) {
+          button.addEventListener("click", function () {
+            window.msTheme.set(button.getAttribute("data-theme-pref"));
+            renderThemeOptions();
+          });
         });
-        renderThemeButton();
+        renderThemeOptions();
 
         var menuButton = document.getElementById("menu-toggle");
         var mobileNav = document.getElementById("mobile-nav");
