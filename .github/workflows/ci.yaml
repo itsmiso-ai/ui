@@ -46,3 +46,7 @@ jobs:
       # no install step and no repository dependency.
       - name: theme.js syntax check
         run: node --check design/theme.js
+      # Regression tests (node:test, zero dependencies): theme contract and
+      # WCAG AA contrast of the status/priority tokens. Hard gate on CI.
+      - name: Regression tests
+        run: node --test tests/*.test.js

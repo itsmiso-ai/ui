@@ -1,0 +1,144 @@
+"use strict";
+
+// Regression test for the shared status/priority badge colors (misospace/ui).
+//
+// Badges render each status/priority token as saturated text on a 12% tint of
+// itself over the active theme background (see reference/index.html and
+// docs/integration.md). Badge text is 12px semibold, which WCAG classifies as
+// normal text: it needs a contrast ratio of at least 4.5:1 against that
+// background in BOTH themes.
+//
+// This test reads design/tokens.css as shipped and recomputes the ratios with
+// the WCAG formula, so a future token retune that drops below AA fails CI.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const CSS = fs.readFileSync(path.join(__dirname, "..", "design", "tokens.css"), "utf8");
+const AA_NORMAL_TEXT = 4.5;
+const TINT_ALPHA = 0.12;
+
+function block(name) {
+  const start = CSS.indexOf(`${name} {`);
+  assert.notEqual(start, -1, `tokens.css has no ${name} block`);
+  const end = CSS.indexOf("\n}", start);
+  assert.notEqual(end, -1, `tokens.css ${name} block is not closed`);
+  return CSS.slice(start, end);
+}
+
+function propsOf(name) {
+  const body = block(name);
+  const props = {};
+  const re = /--ms-([a-z0-9-]+):\s*([^;]+);/g;
+  let match;
+  while ((match = re.exec(body)) !== null) {
+    props[match[1]] = match[2].trim();
+  }
+  return props;
+}
+
+function hexToRgb(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  assert.ok(m, `expected a 6-digit hex color, got ${hex}`);
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function hslToRgb(value) {
+  const m = /^hsl\((\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\)$/.exec(value);
+  assert.ok(m, `expected an hsl(h s% l%) color, got ${value}`);
+  const h = parseFloat(m[1]) / 360;
+  const s = parseFloat(m[2]) / 100;
+  const l = parseFloat(m[3]) / 100;
+  if (s === 0) {
+    const v = Math.round(l * 255);
+    return [v, v, v];
+  }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const channel = (t) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  return [
+    Math.round(channel(h + 1 / 3) * 255),
+    Math.round(channel(h) * 255),
+    Math.round(channel(h - 1 / 3) * 255),
+  ];
+}
+
+function toRgb(value) {
+  return value.startsWith("#") ? hexToRgb(value) : hslToRgb(value);
+}
+
+function luminance([r, g, b]) {
+  const lin = (c) => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrastRatio(a, b) {
+  const la = luminance(a);
+  const lb = luminance(b);
+  const hi = Math.max(la, lb);
+  const lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+// color-mix(in srgb, fg 12%, transparent) over an opaque backdrop composites
+// as a plain per-channel blend of sRGB values.
+function tintOver(color, backdrop) {
+  return color.map((c, i) => Math.round(c * TINT_ALPHA + backdrop[i] * (1 - TINT_ALPHA)));
+}
+
+const lightProps = propsOf(":root");
+const darkProps = propsOf(".ms-dark");
+
+const statusTokenNames = Object.keys(lightProps)
+  .filter((name) => name.startsWith("status-") || name.startsWith("priority-"))
+  .sort();
+
+test("tokens.css defines the full status/priority set", () => {
+  assert.deepEqual(statusTokenNames, [
+    "priority-p0",
+    "priority-p1",
+    "priority-p2",
+    "priority-p3",
+    "status-backlog",
+    "status-blocked",
+    "status-done",
+    "status-in-progress",
+    "status-in-review",
+    "status-ready",
+  ]);
+});
+
+for (const name of statusTokenNames) {
+  test(`${name} badge text meets WCAG AA in both themes`, () => {
+    const lightText = toRgb(lightProps[name]);
+    const darkText = toRgb(darkProps[name] || lightProps[name]);
+    const lightBackdrop = tintOver(lightText, toRgb(lightProps["background"]));
+    const darkBackdrop = tintOver(darkText, toRgb(darkProps["background"]));
+
+    const lightRatio = contrastRatio(lightText, lightBackdrop);
+    const darkRatio = contrastRatio(darkText, darkBackdrop);
+
+    assert.ok(
+      lightRatio >= AA_NORMAL_TEXT,
+      `${name}: light theme ratio ${lightRatio.toFixed(2)} is below ${AA_NORMAL_TEXT}:1`,
+    );
+    assert.ok(
+      darkRatio >= AA_NORMAL_TEXT,
+      `${name}: dark theme ratio ${darkRatio.toFixed(2)} is below ${AA_NORMAL_TEXT}:1`,
+    );
+  });
+}

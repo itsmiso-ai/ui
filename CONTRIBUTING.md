@@ -14,7 +14,15 @@ There is nothing to install. The repository is plain files.
    bash scripts/validate.sh
    ```
 
-2. Look at the reference page in a browser and exercise both themes:
+   This includes the regression tests in `tests/`, which use Node's built-in
+   test runner (no install needed). You can also run them directly:
+
+   ```sh
+   node --test tests/*.test.js
+   ```
+
+2. Look at the reference page in a browser and exercise the Light, Dark, and
+   System theme preferences:
 
    ```sh
    python3 -m http.server
@@ -26,8 +34,8 @@ There is nothing to install. The repository is plain files.
 
 ## Pull requests
 
-- Open PRs against `main`. CI must pass: workflow lint plus the validation
-  script.
+- Open PRs against `main`. CI must pass: workflow lint, the validation
+  script, and the regression tests in `tests/`.
 - Keep PRs small and single-purpose. One contract, one fix, or one feature
   per PR.
 - If a change touches `design/`, state in the PR description which tokens or

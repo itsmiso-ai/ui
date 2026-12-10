@@ -15,9 +15,11 @@
  *     via `color-mix(in srgb, var(--ms-primary) 90%, transparent)`.
  *   - The dark palette applies through the `ms-dark` class (on <html> or any
  *     wrapper element) and overrides the light values below inside its scope.
- *   - Status and priority colors are theme-invariant: like Dispatch, they are
- *     rendered as saturated text on a low-alpha tint of themselves, in both
- *     themes. Always pair them with a text label; never use color alone.
+ *   - Status and priority colors render as saturated text on a low-alpha
+ *     tint of themselves, like Dispatch. The tinted treatment is
+ *     theme-invariant; the text values are tuned per theme so every token
+ *     meets WCAG AA contrast on its tint (tests/contrast.test.js enforces
+ *     this). Always pair them with a text label; never use color alone.
  *
  * Part of misospace/ui — AGPL-3.0-only. See LICENSE and docs/integration.md.
  */
@@ -116,26 +118,34 @@
   --ms-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 
   /* ------------------------------------------------------------------ */
-  /* Semantic status colors — theme-invariant                           */
-  /* Source: Dispatch LABEL_COLORS (src/types/index.ts). Rendered as    */
-  /* saturated text on a ~12% tint of the same color, e.g.              */
+  /* Semantic status colors — light theme                               */
+  /* Hue families and the tinted treatment come from Dispatch           */
+  /* LABEL_COLORS (src/types/index.ts). Rendered as saturated text on a */
+  /* ~12% tint of the same color, e.g.                                  */
   /*   background: color-mix(in srgb, var(--ms-status-ready) 12%,       */
   /*                       transparent);                                */
   /*   color: var(--ms-status-ready);                                   */
   /* These intentionally differ from the GitHub label colors in         */
   /* .github/labels.yaml, which style GitHub's own UI.                  */
+  /*                                                                    */
+  /* WCAG AA audit (tests/contrast.test.js enforces the result): the    */
+  /* original Dispatch values fail 4.5:1 as badge text on the 12% tint  */
+  /* in the light theme (e.g. ready 1.96:1, p2 1.77:1). Each failing    */
+  /* hue keeps its exact hue and saturation and shifts only lightness   */
+  /* until the text reaches 4.5:1 on its tinted background. The audit   */
+  /* table and derivation are recorded in the PR that introduced them.  */
   /* ------------------------------------------------------------------ */
-  --ms-status-backlog: #6b7280;
-  --ms-status-ready: #f59e0b;
-  --ms-status-in-progress: #3b82f6;
-  --ms-status-in-review: #a855f7;
-  --ms-status-done: #22c55e;
-  --ms-status-blocked: #dc2626;
+  --ms-status-backlog: #656c79;
+  --ms-status-ready: #956006;
+  --ms-status-in-progress: #0b60eb;
+  --ms-status-in-review: #9129f5;
+  --ms-status-done: #157b3b;
+  --ms-status-blocked: #cc2121;
 
-  --ms-priority-p0: #ef4444;
-  --ms-priority-p1: #f97316;
-  --ms-priority-p2: #eab308;
-  --ms-priority-p3: #22c55e;
+  --ms-priority-p0: #d01212;
+  --ms-priority-p1: #b24c05;
+  --ms-priority-p2: #866705;
+  --ms-priority-p3: #157b3b;
 }
 
 /*
@@ -173,4 +183,22 @@
   --ms-border: hsl(217.2 32.6% 17.5%);
   --ms-input: hsl(217.2 32.6% 17.5%);
   --ms-ring: hsl(212.7 26.8% 83.9%);
+
+  /* The dark tinted background is much darker than the light one, so the
+     light-theme values above do not transfer: most drop below 4.5:1 here.
+     The dark theme therefore keeps Dispatch's original LABEL_COLORS values,
+     which already pass AA on the dark tint. Only backlog and blocked need
+     lightness shifts (hue and saturation preserved) to reach 4.5:1.
+     See tests/contrast.test.js. */
+  --ms-status-backlog: #79808f;
+  --ms-status-ready: #f59e0b;
+  --ms-status-in-progress: #3b82f6;
+  --ms-status-in-review: #a855f7;
+  --ms-status-done: #22c55e;
+  --ms-status-blocked: #e14545;
+
+  --ms-priority-p0: #ef4444;
+  --ms-priority-p1: #f97316;
+  --ms-priority-p2: #eab308;
+  --ms-priority-p3: #22c55e;
 }

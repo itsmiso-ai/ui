@@ -23,6 +23,7 @@ design/theme.js         window.msTheme: light/dark/system, no dependencies
 reference/index.html    static demo page, both themes, page-local demo code
 docs/                   integration contract, authentication intent
 scripts/validate.sh     the CI checks (also runnable locally)
+tests/                  regression tests: theme contract, WCAG AA contrast
 .github/                labels, issue template, CI and release workflows
 ```
 
@@ -58,10 +59,12 @@ Read these before editing anything under `design/`.
 
 ```bash
 bash scripts/validate.sh    # CI-equivalent checks (also: mise run check)
+node --test tests/*.test.js  # regression tests (validate.sh runs these too)
 open reference/index.html   # visual check in a browser
 ```
 
-There is no bootstrap, no dependency install, and no test suite. The
+There is no bootstrap and no dependency install. The regression tests use
+Node's built-in test runner, so they need a Node binary but no packages. The
 validation script plus a browser look at the reference page is the full loop.
 
 ## Versioning and release

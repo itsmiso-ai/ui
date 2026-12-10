@@ -32,15 +32,15 @@ python3 -m http.server
 # http://localhost:8000/reference/
 ```
 
-The page has a theme toggle and shows the light and dark palettes side by
-side.
+The page has a Light/Dark/System theme switch and shows the light and dark
+palettes side by side.
 
 ## Use it in an application
 
-Pin a released version, download the release tarball, verify its SHA-256
-digest, and bundle the `design/` files at build time. Full instructions,
-including a Renovate example for keeping pins current, are in
-[docs/integration.md](./docs/integration.md).
+Pin a released version, download the release tarball, verify it against the
+SHA-256 digest you pinned, and bundle the `design/` files at build time.
+Full instructions, including a Renovate example for keeping pins current,
+are in [docs/integration.md](./docs/integration.md).
 
 ## Theme behavior
 
