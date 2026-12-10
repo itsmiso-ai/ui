@@ -1,0 +1,124 @@
+---
+# Builds the versioned static-asset bundle for a published release and
+# attaches it, with its SHA-256 digest, to the GitHub Release.
+#
+# Consumers pin a release version, download the tarball, verify the digest,
+# and check the per-file manifest before bundling. See docs/integration.md.
+#
+# workflow_dispatch rebuilds assets for an existing tag: useful after a
+# runner change, or if a release was published with a token that suppressed
+# this workflow's trigger.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing release tag to (re)build assets for (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-assets-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  assets:
+    name: Build release assets
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve and verify version
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TAG:-}" ]; then
+            echo "::error::Could not resolve a release tag."
+            exit 1
+          fi
+          version="${TAG#v}"
+          case "$TAG" in
+            v*) ;;
+            *) echo "::error::Expected a v-prefixed tag, got '$TAG'." >&2; exit 1 ;;
+          esac
+          if ! grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' <<< "$version"; then
+            echo "::error::Tag '$TAG' is not plain semver (vX.Y.Z)." >&2
+            exit 1
+          fi
+          # The tag points at the merged release PR, so version.txt and the
+          # manifest must already carry this version.
+          version_txt="$(tr -d '[:space:]' < version.txt)"
+          manifest_version="$(python3 -c 'import json; print(json.load(open(".release-please-manifest.json"))["."])')"
+          if [ "$version_txt" != "$version" ] || [ "$manifest_version" != "$version" ]; then
+            echo "::error::Version mismatch: tag=$version version.txt=$version_txt manifest=$manifest_version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Build asset bundle
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          asset="misospace-ui-${VERSION}"
+          # Deterministic-ish tarball: sorted file list, fixed ownership,
+          # mtimes from the tagged commit.
+          commit_epoch="$(git show -s --format=%ct HEAD)"
+          find design -type f | LC_ALL=C sort > bundle-files.txt
+          # Per-file integrity manifest (sha256 hex + SRI + size).
+          python3 - "$VERSION" <<'PY' > manifest.json
+          import base64
+          import hashlib
+          import json
+          import os
+          import sys
+
+          version = sys.argv[1]
+          files = {}
+          for root, dirs, names in os.walk("design"):
+              dirs.sort()
+              for name in sorted(names):
+                  path = os.path.join(root, name)
+                  with open(path, "rb") as handle:
+                      data = handle.read()
+                  digest = hashlib.sha256(data).digest()
+                  files[path] = {
+                      "sha256": digest.hex(),
+                      "sri": "sha256-" + base64.b64encode(digest).decode(),
+                      "size": len(data),
+                  }
+          json.dump({"version": version, "files": files}, sys.stdout, indent=2)
+          sys.stdout.write("\n")
+          PY
+          { cat bundle-files.txt; echo manifest.json; } | LC_ALL=C sort > tar-files.txt
+          COPYFILE_DISABLE=1 tar --format=gnu --owner=0 --group=0 \
+            --numeric-owner --mtime="@${commit_epoch}" \
+            -czf "${asset}.tar.gz" -T tar-files.txt
+          sha256sum "${asset}.tar.gz" > "${asset}.tar.gz.sha256"
+
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" \
+            "misospace-ui-${VERSION}.tar.gz" \
+            "misospace-ui-${VERSION}.tar.gz.sha256" \
+            --clobber

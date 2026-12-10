@@ -1,0 +1,676 @@
+<!doctype html>
+<!--
+  Misospace UI — reference page
+  Demonstrates the shared primitives (design/tokens.css + design/primitives.css)
+  in both themes. Open it directly in a browser, or serve the repository root:
+      python3 -m http.server
+      → http://localhost:8000/reference/
+
+  The `demo-*` styles and scripts in this page are page-local: they demonstrate
+  usage and are NOT part of the shipped design system. Consumers copy the
+  design/ directory into their own build (see docs/integration.md).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Misospace UI — reference</title>
+    <link rel="stylesheet" href="../design/tokens.css" />
+    <link rel="stylesheet" href="../design/primitives.css" />
+    <!-- Synchronous in <head> on purpose: the theme class must be applied
+         before first paint (same convention Dispatch uses). -->
+    <script src="../design/theme.js"></script>
+    <style>
+      /* ---- page-local demo styles (demo- prefix; not shipped) ---- */
+      body {
+        margin: 0;
+        font-family: var(--ms-font-sans);
+        background-color: var(--ms-background);
+        color: var(--ms-foreground);
+        font-size: var(--ms-text-base);
+        line-height: var(--ms-leading-base);
+      }
+
+      /* App-shell pattern: header + centered main column, as used by
+         Dispatch (border-b header, max-width column, responsive padding). */
+      .demo-header {
+        border-bottom: 1px solid var(--ms-border);
+        background-color: var(--ms-card);
+      }
+      .demo-header-inner {
+        max-width: 80rem;
+        margin: 0 auto;
+        padding: var(--ms-space-4);
+        display: flex;
+        align-items: center;
+        gap: var(--ms-space-6);
+      }
+      .demo-brand {
+        display: flex;
+        align-items: center;
+        gap: var(--ms-space-3);
+        font-weight: var(--ms-font-bold);
+        font-size: var(--ms-text-lg);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .demo-brand-mark {
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: var(--ms-radius-md);
+        background-color: var(--ms-primary);
+        color: var(--ms-primary-foreground);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--ms-text-sm);
+        font-weight: var(--ms-font-bold);
+      }
+      .demo-nav {
+        display: none;
+        gap: var(--ms-space-4);
+        font-size: var(--ms-text-sm);
+      }
+      .demo-nav a {
+        color: var(--ms-muted-foreground);
+        text-decoration: none;
+      }
+      .demo-nav a:hover {
+        color: var(--ms-foreground);
+      }
+      .demo-header-spacer {
+        margin-left: auto;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: var(--ms-space-2);
+      }
+      .demo-menu-button {
+        display: inline-flex;
+      }
+      .demo-mobile-nav {
+        border-top: 1px solid var(--ms-border);
+        background-color: var(--ms-card);
+        padding: var(--ms-space-3) var(--ms-space-4);
+        display: flex;
+        flex-direction: column;
+        gap: var(--ms-space-2);
+        font-size: var(--ms-text-sm);
+      }
+      .demo-mobile-nav a {
+        color: var(--ms-muted-foreground);
+        text-decoration: none;
+      }
+      .demo-mobile-nav a:hover {
+        color: var(--ms-foreground);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (min-width: 640px) {
+        .demo-nav {
+          display: flex;
+        }
+        .demo-menu-button {
+          display: none;
+        }
+        .demo-mobile-nav {
+          display: none !important;
+        }
+      }
+
+      .demo-main {
+        max-width: 80rem;
+        margin: 0 auto;
+        padding: var(--ms-space-6) var(--ms-space-4);
+      }
+      .demo-section {
+        margin-bottom: var(--ms-space-8);
+      }
+      .demo-section h2 {
+        font-size: var(--ms-text-2xl);
+        line-height: var(--ms-leading-2xl);
+        font-weight: var(--ms-font-semibold);
+        letter-spacing: var(--ms-tracking-tight);
+        margin: 0 0 var(--ms-space-1);
+      }
+      .demo-section > p {
+        color: var(--ms-muted-foreground);
+        font-size: var(--ms-text-sm);
+        margin: 0 0 var(--ms-space-4);
+        max-width: 60ch;
+      }
+      .demo-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--ms-space-3);
+        margin-bottom: var(--ms-space-3);
+      }
+      .demo-note {
+        font-size: var(--ms-text-xs);
+        color: var(--ms-muted-foreground);
+      }
+      .demo-form-row {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ms-space-1_5);
+        max-width: 24rem;
+        margin-bottom: var(--ms-space-4);
+      }
+      .demo-label {
+        font-size: var(--ms-text-sm);
+        font-weight: var(--ms-font-medium);
+      }
+      .demo-pair {
+        display: grid;
+        gap: var(--ms-space-4);
+      }
+      @media (min-width: 768px) {
+        .demo-pair {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .demo-panel {
+        border: 1px solid var(--ms-border);
+        border-radius: var(--ms-radius-lg);
+        padding: var(--ms-space-4);
+        background-color: var(--ms-background);
+        color: var(--ms-foreground);
+      }
+      .demo-panel h3 {
+        margin: 0 0 var(--ms-space-3);
+        font-size: var(--ms-text-sm);
+        font-weight: var(--ms-font-semibold);
+        color: var(--ms-muted-foreground);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .demo-swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+        gap: var(--ms-space-2);
+      }
+      .demo-swatch {
+        border: 1px solid var(--ms-border);
+        border-radius: var(--ms-radius-md);
+        overflow: hidden;
+        font-size: var(--ms-text-xs);
+      }
+      .demo-swatch-chip {
+        height: 2.5rem;
+      }
+      .demo-swatch-name {
+        padding: var(--ms-space-1) var(--ms-space-2);
+        font-family: ui-monospace, monospace;
+        color: var(--ms-muted-foreground);
+        word-break: break-all;
+      }
+      .demo-type-row {
+        margin-bottom: var(--ms-space-2);
+      }
+      .demo-type-meta {
+        font-size: var(--ms-text-xs);
+        color: var(--ms-muted-foreground);
+        font-family: ui-monospace, monospace;
+      }
+      .demo-footer {
+        border-top: 1px solid var(--ms-border);
+        margin-top: var(--ms-space-8);
+        padding: var(--ms-space-4) 0 var(--ms-space-8);
+        font-size: var(--ms-text-xs);
+        color: var(--ms-muted-foreground);
+      }
+      .demo-icon {
+        width: 1rem;
+        height: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="demo-header">
+      <div class="demo-header-inner">
+        <span class="demo-brand">
+          <span class="demo-brand-mark" aria-hidden="true">M</span>
+          Misospace UI
+        </span>
+        <nav class="demo-nav" aria-label="Reference sections">
+          <a href="#buttons">Buttons</a>
+          <a href="#badges">Badges</a>
+          <a href="#cards">Cards</a>
+          <a href="#inputs">Inputs</a>
+          <a href="#tables">Tables</a>
+          <a href="#tokens">Tokens</a>
+          <a href="#typography">Typography</a>
+        </nav>
+        <span class="demo-header-spacer">
+          <button
+            type="button"
+            id="theme-toggle"
+            class="ms-btn ms-btn-ghost ms-btn-icon"
+            aria-label="Switch to dark mode"
+          >
+            <svg
+              class="demo-icon demo-icon-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg
+              class="demo-icon demo-icon-sun"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              hidden
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="menu-toggle"
+            class="ms-btn ms-btn-ghost ms-btn-icon demo-menu-button"
+            aria-expanded="false"
+            aria-controls="mobile-nav"
+            aria-label="Toggle navigation menu"
+          >
+            <svg
+              class="demo-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="4" x2="20" y1="6" y2="6" />
+              <line x1="4" x2="20" y1="12" y2="12" />
+              <line x1="4" x2="20" y1="18" y2="18" />
+            </svg>
+          </button>
+        </span>
+      </div>
+      <nav id="mobile-nav" class="demo-mobile-nav" aria-label="Reference sections" hidden>
+        <a href="#buttons">Buttons</a>
+        <a href="#badges">Badges</a>
+        <a href="#cards">Cards</a>
+        <a href="#inputs">Inputs</a>
+        <a href="#tables">Tables</a>
+        <a href="#tokens">Tokens</a>
+        <a href="#typography">Typography</a>
+      </nav>
+    </header>
+
+    <main class="demo-main">
+      <section class="demo-section" id="about">
+        <h2>Misospace UI</h2>
+        <p>
+          The shared design system for Misospace applications. These primitives
+          are plain CSS plus one small theme script — no framework, no runtime
+          dependencies, no CDN. The visual identity is Dispatch's: same palette,
+          same type, same component shapes.
+        </p>
+      </section>
+
+      <section class="demo-section" id="buttons">
+        <h2>Buttons</h2>
+        <p>
+          <code>ms-btn</code> plus a variant and (optionally) a size class.
+          Disabled buttons drop pointer events and fade to 50% opacity.
+        </p>
+        <div class="demo-row">
+          <button type="button" class="ms-btn">Default</button>
+          <button type="button" class="ms-btn ms-btn-secondary">Secondary</button>
+          <button type="button" class="ms-btn ms-btn-destructive">Destructive</button>
+          <button type="button" class="ms-btn ms-btn-outline">Outline</button>
+          <button type="button" class="ms-btn ms-btn-ghost">Ghost</button>
+          <button type="button" class="ms-btn ms-btn-link">Link</button>
+        </div>
+        <div class="demo-row">
+          <button type="button" class="ms-btn ms-btn-sm">Small</button>
+          <button type="button" class="ms-btn">Default</button>
+          <button type="button" class="ms-btn ms-btn-lg">Large</button>
+          <button type="button" class="ms-btn ms-btn-icon" aria-label="Example icon button">
+            <svg
+              class="demo-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="demo-row">
+          <button type="button" class="ms-btn" disabled>Disabled</button>
+          <button type="button" class="ms-btn ms-btn-outline" disabled>Disabled</button>
+        </div>
+      </section>
+
+      <section class="demo-section" id="badges">
+        <h2>Badges</h2>
+        <p>
+          <code>ms-badge</code> plus a variant. Status and priority colors are
+          theme-invariant tokens, rendered as saturated text on a low-alpha tint
+          of the same color — always with a text label, never color alone.
+        </p>
+        <div class="demo-row">
+          <span class="ms-badge">Default</span>
+          <span class="ms-badge ms-badge-secondary">Secondary</span>
+          <span class="ms-badge ms-badge-destructive">Destructive</span>
+          <span class="ms-badge ms-badge-outline">Outline</span>
+        </div>
+        <div class="demo-row">
+          <span
+            class="ms-badge"
+            style="background-color: color-mix(in srgb, var(--ms-status-backlog) 12%, transparent); color: var(--ms-status-backlog)"
+            >backlog</span
+          >
+          <span
+            class="ms-badge"
+            style="background-color: color-mix(in srgb, var(--ms-status-ready) 12%, transparent); color: var(--ms-status-ready)"
+            >ready</span
+          >
+          <span
+            class="ms-badge"
+            style="background-color: color-mix(in srgb, var(--ms-status-in-progress) 12%, transparent); color: var(--ms-status-in-progress)"
+            >in-progress</span
+          >
+          <span
+            class="ms-badge"
+            style="background-color: color-mix(in srgb, var(--ms-status-in-review) 12%, transparent); color: var(--ms-status-in-review)"
+            >in-review</span
+          >
+          <span
+            class="ms-badge"
+            style="background-color: color-mix(in srgb, var(--ms-status-done) 12%, transparent); color: var(--ms-status-done)"
+            >done</span
+          >
+          <span
+            class="ms-badge"
+            style="background-color: color-mix(in srgb, var(--ms-status-blocked) 12%, transparent); color: var(--ms-status-blocked)"
+            >blocked</span
+          >
+        </div>
+        <div class="demo-row">
+          <span
+            class="ms-badge"
+            style="background-color: color-mix(in srgb, var(--ms-priority-p0) 12%, transparent); color: var(--ms-priority-p0)"
+            >p0</span
+          >
+          <span
+            class="ms-badge"
+            style="background-color: color-mix(in srgb, var(--ms-priority-p1) 12%, transparent); color: var(--ms-priority-p1)"
+            >p1</span
+          >
+          <span
+            class="ms-badge"
+            style="background-color: color-mix(in srgb, var(--ms-priority-p2) 12%, transparent); color: var(--ms-priority-p2)"
+            >p2</span
+          >
+          <span
+            class="ms-badge"
+            style="background-color: color-mix(in srgb, var(--ms-priority-p3) 12%, transparent); color: var(--ms-priority-p3)"
+            >p3</span
+          >
+        </div>
+      </section>
+
+      <section class="demo-section" id="cards">
+        <h2>Cards</h2>
+        <p><code>ms-card</code>, <code>ms-card-header</code>, <code>ms-card-title</code>, <code>ms-card-content</code>.</p>
+        <div class="demo-row" style="align-items: stretch; max-width: 24rem">
+          <div class="ms-card" style="width: 100%">
+            <div class="ms-card-header">
+              <h3 class="ms-card-title">Delivery summary</h3>
+            </div>
+            <div class="ms-card-content">
+              <p style="margin: 0; font-size: var(--ms-text-sm); color: var(--ms-muted-foreground)">
+                Cards carry a border, the card surface color, and a small shadow.
+                Headers pad on all sides; content sits flush under the header.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="demo-section" id="inputs">
+        <h2>Inputs</h2>
+        <p>
+          <code>ms-input</code> is a full-width text input with the input border
+          token, a muted placeholder, and the shared focus ring. Disabled inputs
+          show a not-allowed cursor.
+        </p>
+        <div class="demo-form-row">
+          <label class="demo-label" for="demo-input">Repository</label>
+          <input id="demo-input" class="ms-input" type="text" placeholder="misospace/ui" />
+        </div>
+        <div class="demo-form-row">
+          <label class="demo-label" for="demo-input-disabled">Locked field</label>
+          <input id="demo-input-disabled" class="ms-input" type="text" value="managed by GitOps" disabled />
+        </div>
+      </section>
+
+      <section class="demo-section" id="tables">
+        <h2>Tables</h2>
+        <p>
+          Wrap <code>ms-table</code> in <code>ms-table-scroll</code> for wide
+          tables. Header cells are muted; rows carry a bottom border and a muted
+          hover tint; the last row has no border.
+        </p>
+        <div class="ms-table-scroll">
+          <table class="ms-table">
+            <thead>
+              <tr>
+                <th scope="col">Issue</th>
+                <th scope="col">Status</th>
+                <th scope="col">Priority</th>
+                <th scope="col">Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Bootstrap the shared design system</td>
+                <td>
+                  <span
+                    class="ms-badge"
+                    style="background-color: color-mix(in srgb, var(--ms-status-in-review) 12%, transparent); color: var(--ms-status-in-review)"
+                    >in-review</span
+                  >
+                </td>
+                <td>
+                  <span
+                    class="ms-badge"
+                    style="background-color: color-mix(in srgb, var(--ms-priority-p1) 12%, transparent); color: var(--ms-priority-p1)"
+                    >p1</span
+                  >
+                </td>
+                <td>2026-12-10</td>
+              </tr>
+              <tr>
+                <td>Document consumer pinning contract</td>
+                <td>
+                  <span
+                    class="ms-badge"
+                    style="background-color: color-mix(in srgb, var(--ms-status-ready) 12%, transparent); color: var(--ms-status-ready)"
+                    >ready</span
+                  >
+                </td>
+                <td>
+                  <span
+                    class="ms-badge"
+                    style="background-color: color-mix(in srgb, var(--ms-priority-p2) 12%, transparent); color: var(--ms-priority-p2)"
+                    >p2</span
+                  >
+                </td>
+                <td>2026-12-09</td>
+              </tr>
+              <tr>
+                <td>Extract status color tokens</td>
+                <td>
+                  <span
+                    class="ms-badge"
+                    style="background-color: color-mix(in srgb, var(--ms-status-done) 12%, transparent); color: var(--ms-status-done)"
+                    >done</span
+                  >
+                </td>
+                <td>
+                  <span
+                    class="ms-badge"
+                    style="background-color: color-mix(in srgb, var(--ms-priority-p3) 12%, transparent); color: var(--ms-priority-p3)"
+                    >p3</span
+                  >
+                </td>
+                <td>2026-12-08</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="demo-section" id="tokens">
+        <h2>Tokens in both themes</h2>
+        <p>
+          The same markup in the light and dark palettes. The dark panel only
+          adds the <code>ms-dark</code> class to its wrapper — no other changes.
+        </p>
+        <div class="demo-pair">
+          <div class="demo-panel">
+            <h3>Light</h3>
+            <div class="demo-swatches">
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-background)"></div><div class="demo-swatch-name">background</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-foreground)"></div><div class="demo-swatch-name">foreground</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-primary)"></div><div class="demo-swatch-name">primary</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-secondary)"></div><div class="demo-swatch-name">secondary</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-muted)"></div><div class="demo-swatch-name">muted</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-accent)"></div><div class="demo-swatch-name">accent</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-destructive)"></div><div class="demo-swatch-name">destructive</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-border)"></div><div class="demo-swatch-name">border</div></div>
+            </div>
+            <div class="demo-row" style="margin-top: var(--ms-space-4)">
+              <button type="button" class="ms-btn">Default</button>
+              <button type="button" class="ms-btn ms-btn-outline">Outline</button>
+              <span class="ms-badge">Badge</span>
+            </div>
+          </div>
+          <div class="demo-panel ms-dark">
+            <h3>Dark</h3>
+            <div class="demo-swatches">
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-background)"></div><div class="demo-swatch-name">background</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-foreground)"></div><div class="demo-swatch-name">foreground</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-primary)"></div><div class="demo-swatch-name">primary</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-secondary)"></div><div class="demo-swatch-name">secondary</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-muted)"></div><div class="demo-swatch-name">muted</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-accent)"></div><div class="demo-swatch-name">accent</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-destructive)"></div><div class="demo-swatch-name">destructive</div></div>
+              <div class="demo-swatch"><div class="demo-swatch-chip" style="background: var(--ms-border)"></div><div class="demo-swatch-name">border</div></div>
+            </div>
+            <div class="demo-row" style="margin-top: var(--ms-space-4)">
+              <button type="button" class="ms-btn">Default</button>
+              <button type="button" class="ms-btn ms-btn-outline">Outline</button>
+              <span class="ms-badge">Badge</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="demo-section" id="typography">
+        <h2>Typography</h2>
+        <p>
+          The token scale Dispatch renders with. Inter is the intended typeface;
+          the stack falls back to the system UI font when Inter is not installed
+          or self-hosted by the consumer.
+        </p>
+        <div class="demo-type-row" style="font-size: var(--ms-text-2xl); line-height: var(--ms-leading-2xl); font-weight: var(--ms-font-semibold)">
+          2xl — card titles <span class="demo-type-meta">--ms-text-2xl / 1.5rem</span>
+        </div>
+        <div class="demo-type-row" style="font-size: var(--ms-text-lg); line-height: var(--ms-leading-lg)">
+          lg — page headings <span class="demo-type-meta">--ms-text-lg / 1.125rem</span>
+        </div>
+        <div class="demo-type-row" style="font-size: var(--ms-text-base); line-height: var(--ms-leading-base)">
+          base — body copy <span class="demo-type-meta">--ms-text-base / 1rem</span>
+        </div>
+        <div class="demo-type-row" style="font-size: var(--ms-text-sm); line-height: var(--ms-leading-sm)">
+          sm — buttons, inputs, tables <span class="demo-type-meta">--ms-text-sm / 0.875rem</span>
+        </div>
+        <div class="demo-type-row" style="font-size: var(--ms-text-xs); line-height: var(--ms-leading-xs)">
+          xs — badges, captions <span class="demo-type-meta">--ms-text-xs / 0.75rem</span>
+        </div>
+      </section>
+
+      <footer class="demo-footer">
+        <p style="margin: 0">
+          misospace/ui — AGPL-3.0-only. Shipped assets live in
+          <code>design/</code>; everything on this page outside those files is
+          demo scaffolding. Integration, pinning, and release contract:
+          <code>docs/integration.md</code>.
+        </p>
+      </footer>
+    </main>
+
+    <script>
+      /* Page-local demo behavior — not part of the shipped design system. */
+      (function () {
+        "use strict";
+
+        var toggle = document.getElementById("theme-toggle");
+        var sun = toggle.querySelector(".demo-icon-sun");
+        var moon = toggle.querySelector(".demo-icon-moon");
+
+        function renderThemeButton() {
+          var dark = window.msTheme.resolve() === "dark";
+          toggle.setAttribute(
+            "aria-label",
+            dark ? "Switch to light mode" : "Switch to dark mode"
+          );
+          sun.hidden = !dark;
+          moon.hidden = dark;
+        }
+
+        toggle.addEventListener("click", function () {
+          window.msTheme.toggle();
+          renderThemeButton();
+        });
+        renderThemeButton();
+
+        var menuButton = document.getElementById("menu-toggle");
+        var mobileNav = document.getElementById("mobile-nav");
+
+        function setMenu(open) {
+          menuButton.setAttribute("aria-expanded", open ? "true" : "false");
+          mobileNav.hidden = !open;
+        }
+
+        menuButton.addEventListener("click", function () {
+          setMenu(menuButton.getAttribute("aria-expanded") !== "true");
+        });
+        mobileNav.addEventListener("click", function (event) {
+          if (event.target.tagName === "A") {
+            setMenu(false);
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

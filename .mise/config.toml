@@ -1,0 +1,11 @@
+# Development tooling contract (mirrors the mise task names used across
+# Misospace repos: bootstrap/check/test). This repository has no toolchain
+# to install, so there is no bootstrap task and no locked tool versions —
+# `check` is the full gate, identical to the CI validate job.
+[tasks.check]
+description = "CI-equivalent checks: design asset contracts, token/class closure, self-containment (mirrors .github/workflows/ci.yaml)"
+run = "bash scripts/validate.sh"
+
+[tasks.test]
+description = "No separate test suite for this repo; `check` is the full gate"
+run = "bash scripts/validate.sh"
