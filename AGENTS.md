@@ -46,7 +46,12 @@ Read these before editing anything under `design/`.
   palettes from `src/app/globals.css`, the status colors from `LABEL_COLORS`
   in `src/types/index.ts`, component shapes from `src/components/ui/`. Do
   not invent new values. If Dispatch changes its palette, sync this
-  repository in a separate, deliberate change.
+  repository in a separate, deliberate change. The one sanctioned exception
+  is accessibility: status and priority tokens may shift lightness — hue
+  and saturation stay Dispatch's — when a Dispatch value fails WCAG AA on
+  its tint. `tests/contrast.test.js` pins the 4.5:1 floor, so a retune
+  moves a value only as far as accessibility requires. All other tokens
+  keep Dispatch's exact values.
 - The `design/` surface is the public API: token names, class names, and the
   `msTheme` methods. Additions are minor releases. Renames, removals, or
   value changes that alter rendered output are BREAKING changes and must say
