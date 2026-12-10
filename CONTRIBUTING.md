@@ -18,7 +18,7 @@ There is nothing to install. The repository is plain files.
    test runner (no install needed). You can also run them directly:
 
    ```sh
-   node --test tests/
+   node --test tests/*.test.js
    ```
 
 2. Look at the reference page in a browser and exercise the Light, Dark, and

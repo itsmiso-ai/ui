@@ -59,7 +59,7 @@ Read these before editing anything under `design/`.
 
 ```bash
 bash scripts/validate.sh    # CI-equivalent checks (also: mise run check)
-node --test tests/          # regression tests (validate.sh runs these too)
+node --test tests/*.test.js  # regression tests (validate.sh runs these too)
 open reference/index.html   # visual check in a browser
 ```
 

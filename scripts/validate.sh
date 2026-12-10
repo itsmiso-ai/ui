@@ -102,7 +102,7 @@ fi
 # 10. Regression tests (node:test, zero dependencies; same node availability
 #     rule as check 9. CI runs these as a hard gate either way.)
 if command -v node > /dev/null 2>&1; then
-  node --test tests/ || fail "regression tests failed"
+  node --test tests/*.test.js || fail "regression tests failed"
   ok "regression tests"
 else
   echo "warn: node not found; skipping regression tests"

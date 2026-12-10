@@ -49,4 +49,4 @@ jobs:
       # Regression tests (node:test, zero dependencies): theme contract and
       # WCAG AA contrast of the status/priority tokens. Hard gate on CI.
       - name: Regression tests
-        run: node --test tests/
+        run: node --test tests/*.test.js

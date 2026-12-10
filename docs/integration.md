@@ -269,7 +269,7 @@ issues. Do not retune shared tokens silently.
 1. Open a PR against `main`. See `CONTRIBUTING.md`. CI must pass: workflow
    lint plus `scripts/validate.sh`, which checks file contracts, token and
    class closure, self-containment, and version consistency, plus the
-   regression tests in `tests/` (`node --test tests/`).
+   regression tests in `tests/` (`node --test tests/*.test.js`).
 2. Changes to `design/` are contract changes. State in the PR description
    which tokens or classes change, and whether rendered output changes for
    consumers.
